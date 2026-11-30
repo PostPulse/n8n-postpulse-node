@@ -12,6 +12,7 @@ import {
 import { executeAccountOperation } from './resources/AccountResource';
 import { executeMediaOperation } from './resources/MediaResource';
 import { executePostOperation } from './resources/PostResource';
+import { toErrorOutput } from './helpers/ApiError';
 import { makeApiRequest } from './helpers/ApiHelper';
 import { TIKTOK_PRIVACY_LEVEL_LABELS, fetchTikTokCreatorInfo } from './helpers/TikTokHelper';
 
@@ -1426,7 +1427,7 @@ export class PostPulse implements INodeType {
 			} catch (error) {
 				if (this.continueOnFail()) {
 					const executionErrorData = this.helpers.constructExecutionMetaData(
-						this.helpers.returnJsonArray({ error: error.message }),
+						this.helpers.returnJsonArray(toErrorOutput(error)),
 						{ itemData: { item: i } },
 					);
 					returnData.push(...executionErrorData);

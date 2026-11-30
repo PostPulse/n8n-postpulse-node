@@ -11,7 +11,7 @@ export async function executeAccountOperation(
 	itemIndex: number,
 ): Promise<any> {
 	if (operation === 'getAll') {
-		return await makeApiRequest.call(this, 'GET', '/v1/accounts');
+		return await makeApiRequest.call(this, 'GET', '/v1/accounts', undefined, undefined, itemIndex);
 	} else if (operation === 'getConnectedChats') {
 		return await getConnectedChats.call(this, itemIndex);
 	} else if (operation === 'getContactLists') {
@@ -34,11 +34,11 @@ async function getWhatsAppList(
 ): Promise<any> {
 	const accountId = this.getNodeParameter('whatsappAccount', itemIndex) as number | string;
 
-	return await makeApiRequest.call(this, 'GET', `/v1/accounts/${accountId}/whatsapp/${list}`);
+	return await makeApiRequest.call(this, 'GET', `/v1/accounts/${accountId}/whatsapp/${list}`, undefined, undefined, itemIndex);
 }
 
 async function getConnectedChats(this: IExecuteFunctions, itemIndex: number): Promise<any> {
 	const accountId = this.getNodeParameter('accountId', itemIndex) as number;
 
-	return await makeApiRequest.call(this, 'GET', `/v1/accounts/${accountId}/chats`);
+	return await makeApiRequest.call(this, 'GET', `/v1/accounts/${accountId}/chats`, undefined, undefined, itemIndex);
 }

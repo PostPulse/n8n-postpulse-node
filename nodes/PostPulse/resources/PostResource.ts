@@ -33,7 +33,14 @@ async function getDeliverySummary(this: IExecuteFunctions, itemIndex: number): P
 	const accountId = this.getNodeParameter('whatsappAccount', itemIndex) as number | string;
 	const postId = this.getNodeParameter('postId', itemIndex) as number;
 
-	return await makeApiRequest.call(this, 'GET', `/v1/accounts/${accountId}/whatsapp/posts/${postId}/delivery`);
+	return await makeApiRequest.call(
+		this,
+		'GET',
+		`/v1/accounts/${accountId}/whatsapp/posts/${postId}/delivery`,
+		undefined,
+		undefined,
+		itemIndex,
+	);
 }
 
 /**
@@ -236,7 +243,7 @@ async function schedulePost(this: IExecuteFunctions, itemIndex: number): Promise
 		body.scheduledTime = scheduledTime;
 	}
 
-	return makeApiRequest.call(this, 'POST', '/v1/posts', body);
+	return makeApiRequest.call(this, 'POST', '/v1/posts', body, undefined, itemIndex);
 }
 
 /**
@@ -374,6 +381,6 @@ async function schedulePostLight(this: IExecuteFunctions, itemIndex: number): Pr
 		body.scheduledTime = scheduledTime;
 	}
 
-	return makeApiRequest.call(this, 'POST', '/v1/posts', body);
+	return makeApiRequest.call(this, 'POST', '/v1/posts', body, undefined, itemIndex);
 }
 

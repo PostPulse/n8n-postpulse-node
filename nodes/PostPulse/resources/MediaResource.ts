@@ -66,7 +66,14 @@ async function uploadFromFile(this: IExecuteFunctions, itemIndex: number): Promi
 		sizeBytes,
 	};
 
-	const presignedResponse = await makeApiRequest.call(this, 'POST', '/v1/media/upload/urls', uploadRequest);
+	const presignedResponse = await makeApiRequest.call(
+		this,
+		'POST',
+		'/v1/media/upload/urls',
+		uploadRequest,
+		undefined,
+		itemIndex,
+	);
 	
 	if (!presignedResponse || !presignedResponse.url || !presignedResponse.key) {
 		throw new NodeOperationError(
@@ -98,9 +105,14 @@ async function uploadFromFile(this: IExecuteFunctions, itemIndex: number): Promi
 	}
 
 	// Step 3: Confirm upload (validates integrity for videos)
-	const confirmResponse = await makeApiRequest.call(this, 'POST', '/v1/media/upload/confirm', {
-		key: presignedResponse.key,
-	});
+	const confirmResponse = await makeApiRequest.call(
+		this,
+		'POST',
+		'/v1/media/upload/confirm',
+		{ key: presignedResponse.key },
+		undefined,
+		itemIndex,
+	);
 
 	// Confirm returns the media as it is actually stored: when the uploaded bytes turn
 	// out to be a different format than the filename declared, the object is re-keyed to
@@ -139,21 +151,20 @@ async function uploadFromUrl(this: IExecuteFunctions, itemIndex: number): Promis
 		importRequest.filenameHint = filenameHint;
 	}
 
-	let response: any;
-	try {
-		response = await makeApiRequest.call(this, 'POST', '/v1/media/upload/import', importRequest);
+	// An API error is thrown as is: it carries the API's reason and status code
+	const response = await makeApiRequest.call(
+		this,
+		'POST',
+		'/v1/media/upload/import',
+		importRequest,
+		undefined,
+		itemIndex,
+	);
 
-		if (!response || typeof response.id === 'undefined') {
-			throw new NodeOperationError(
-				this.getNode(),
-				'Invalid response from media import API',
-				{ itemIndex },
-			);
-		}
-	} catch (error: any) {
+	if (!response || typeof response.id === 'undefined') {
 		throw new NodeOperationError(
 			this.getNode(),
-			`Failed to import media from URL: ${error.message}`,
+			'Invalid response from media import API',
 			{ itemIndex },
 		);
 	}
@@ -179,6 +190,9 @@ async function uploadFromUrl(this: IExecuteFunctions, itemIndex: number): Promis
 			this,
 			'GET',
 			`/v1/media/upload/import/${response.id}`,
+			undefined,
+			undefined,
+			itemIndex,
 		);
 
 		if (statusResponse.state === 'READY') {
@@ -216,23 +230,23 @@ async function getUploadStatus(this: IExecuteFunctions, itemIndex: number): Prom
 		);
 	}
 
-	try {
-		const response = await makeApiRequest.call(this, 'GET', `/v1/media/upload/import/${importId}`);
-		
-		if (!response || typeof response.id === 'undefined') {
-			throw new NodeOperationError(
-				this.getNode(),
-				'Invalid response from media import status API',
-				{ itemIndex },
-			);
-		}
+	// An API error is thrown as is: it carries the API's reason and status code
+	const response = await makeApiRequest.call(
+		this,
+		'GET',
+		`/v1/media/upload/import/${importId}`,
+		undefined,
+		undefined,
+		itemIndex,
+	);
 
-		return response;
-	} catch (error: any) {
+	if (!response || typeof response.id === 'undefined') {
 		throw new NodeOperationError(
 			this.getNode(),
-			`Failed to get media import status: ${error.message}`,
+			'Invalid response from media import status API',
 			{ itemIndex },
 		);
 	}
+
+	return response;
 }
