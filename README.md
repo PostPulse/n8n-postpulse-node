@@ -676,6 +676,9 @@ The workflow timezone (n8n → Workflow Settings → Timezone). A naive value li
 **Why does the upload `path` differ from my filename?**  
 PostPulse validates the real media format after upload. If the bytes don't match the extension (e.g. a `.mov` renamed to `.mp4`), the stored file is renamed to the correct extension. Always pass the `path` returned by Media → Upload into `attachmentPaths`.
 
+**What does the node show when PostPulse rejects a request?**  
+The error title is PostPulse's own reason, e.g. `Invalid social media account id 1`. The description names the HTTP status and the request (`PostPulse API responded 400 to POST /v1/posts`), and the error details keep the API's full response body. With the node's **On Error** setting on a *Continue* option, the failed item outputs `{ error, description, httpCode, details }`, where `details` is the response body; fields the error doesn't have are left out. A workflow can branch on `httpCode` or on the reason.
+
 **Should I use webhooks or polling for status updates?**  
 Webhooks are recommended for production workflows as they provide real-time notifications without the need to repeatedly call status endpoints. Set up webhooks at [https://post-pulse.com/app/portal/webhooks](https://post-pulse.com/app/portal/webhooks) to receive instant notifications for post publishing status and media import progress. Use polling (Get Upload Status) only for testing or when webhooks aren't feasible.
 
