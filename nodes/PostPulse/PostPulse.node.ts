@@ -143,8 +143,6 @@ export class PostPulse implements INodeType {
 						resource: ['comment'],
 					},
 				},
-				// Cancel, not Delete: the API cancels only a comment that is not published yet, so a published comment
-				// stays on the platform
 				options: [
 					{
 						name: 'Create',
@@ -159,10 +157,10 @@ export class PostPulse implements INodeType {
 						action: 'Get many comments',
 					},
 					{
-						name: 'Cancel',
-						value: 'cancel',
-						description: 'Cancel a comment that is not published yet, or remove a failed one',
-						action: 'Cancel a comment',
+						name: 'Delete',
+						value: 'delete',
+						description: 'Delete a comment that is not published yet, or a failed one',
+						action: 'Delete a comment',
 					},
 				],
 				default: 'create',
@@ -209,10 +207,10 @@ export class PostPulse implements INodeType {
 				displayOptions: {
 					show: {
 						resource: ['comment'],
-						operation: ['cancel'],
+						operation: ['delete'],
 					},
 				},
-				description: 'ID of the comment to cancel (ID in the output of Create or Get Many)',
+				description: 'ID of the comment to delete (ID in the output of Create or Get Many)',
 			},
 			// Media Operations
 			{

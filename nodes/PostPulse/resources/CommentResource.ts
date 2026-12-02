@@ -18,8 +18,8 @@ export async function executeCommentOperation(
 		return await createComment.call(this, itemIndex);
 	} else if (operation === 'getAll') {
 		return await getComments.call(this, itemIndex);
-	} else if (operation === 'cancel') {
-		return await cancelComment.call(this, itemIndex);
+	} else if (operation === 'delete') {
+		return await deleteComment.call(this, itemIndex);
 	}
 
 	throw new NodeOperationError(this.getNode(), `Unknown comment operation: ${operation}`, { itemIndex });
@@ -41,13 +41,13 @@ async function getComments(this: IExecuteFunctions, itemIndex: number): Promise<
 }
 
 /**
- * Cancels a comment that is not published yet, or removes a failed one. The API answers 204 without a body, so the
+ * Deletes a comment that is not published yet, or a failed one. The API answers 204 without a body, so the
  * output names the comment. A published comment, or one being sent, is refused with a 409.
  */
-async function cancelComment(this: IExecuteFunctions, itemIndex: number): Promise<any> {
+async function deleteComment(this: IExecuteFunctions, itemIndex: number): Promise<any> {
 	const commentId = this.getNodeParameter('commentId', itemIndex) as number;
 
 	await makeApiRequest.call(this, 'DELETE', `/v1/comments/${commentId}`, undefined, undefined, itemIndex);
 
-	return { cancelled: true, commentId };
+	return { deleted: true, commentId };
 }

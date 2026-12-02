@@ -233,7 +233,7 @@ At execution the node reads the account's creator info once per account per run 
   }
   ```
   `status` is `SCHEDULED` (waits for the post or its turn), `IN_PROGRESS`, `COMPLETED` (`platformCommentIdentifier` is the comment's ID on the platform) or `FAILED` (`errorMessage`, `errorKind`).
-- **A failed comment does not change the post:** the post stays published. A failed comment is not retried; see its `status` and `errorMessage` with **Get Many**, remove it with **Cancel** and create a new one. If the post itself fails, its waiting comments become `FAILED` with "The post was not published".
+- **A failed comment does not change the post:** the post stays published. A failed comment is not retried; see its `status` and `errorMessage` with **Get Many**, delete it with **Delete** and create a new one. If the post itself fails, its waiting comments become `FAILED` with "The post was not published".
 
 #### Platforms and limits for comments
 
@@ -242,7 +242,7 @@ At execution the node reads the account's creator info once per account per run 
 | LinkedIn | yes | 1,250 characters |
 | Other platforms | not yet; the node gets the error `Comments are not supported on <platform>` | — |
 
-- Up to **10 comments per post**, failed ones included (Cancel removes a failed one and frees its place).
+- Up to **10 comments per post**, failed ones included (Delete of a failed one frees its place).
 - Only posts created through PostPulse can be commented on. A post that failed or was published only partly can't (`Post 28801 was not published, so it can't be commented on`).
 - To learn a comment's outcome without polling, subscribe to the webhooks `comment.completed` and `comment.failed` (see [Webhooks](#webhooks)).
 
@@ -250,11 +250,11 @@ At execution the node reads the account's creator info once per account per run 
 - **Input:** `Post ID` — as in Create
 - **Output:** one item per comment of the post, oldest first, in the shape of the Create output. A post without comments gives no items.
 
-### Comments: **Cancel**
-- **Purpose:** Stops a comment that is not published yet (`SCHEDULED`) from going out, or removes a `FAILED` one.
+### Comments: **Delete**
+- **Purpose:** Deletes a comment that is not published yet (`SCHEDULED`), so it does not go out, or a `FAILED` one.
 - **Input:** `Comment ID` — the `id` from Create or Get Many
-- **Output:** `{ cancelled: true, commentId }`
-- **Published comments stay on the platform:** Cancel of a `COMPLETED` comment is refused with a 409, `Comment 51 is already published on LinkedIn. PostPulse can't delete it there yet, delete it on LinkedIn (comment_published)`; of an `IN_PROGRESS` one with `Comment 51 is being published; try again in a minute (comment_in_progress)`.
+- **Output:** `{ deleted: true, commentId }`
+- **Published comments stay on the platform:** Delete of a `COMPLETED` comment is refused with a 409, `Comment 51 is already published on LinkedIn. PostPulse can't delete it there yet, delete it on LinkedIn (comment_published)`; of an `IN_PROGRESS` one with `Comment 51 is being published; try again in a minute (comment_in_progress)`.
 
 ---
 
