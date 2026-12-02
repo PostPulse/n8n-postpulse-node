@@ -3,7 +3,7 @@
 > **Official n8n integration for [PostPulse](https://post-pulse.com)** — schedule and publish content to multiple social networks from your n8n workflows.
 
 - **Auth:** OAuth2 (auto refresh) 
-- **Core actions:** Accounts → Media Upload → Schedule Post(s) (+ Telegram Channels / Facebook Pages / Pinterest Boards / WhatsApp numbers, contact lists and templates lookup)  
+- **Core actions:** Accounts → Media Upload → Schedule Post(s) → Comment (+ Telegram Channels / Facebook Pages / Pinterest Boards / WhatsApp numbers, contact lists and templates lookup)  
 - **Targets today:** Facebook, Instagram, TikTok, YouTube, Threads, LinkedIn, Pinterest, Telegram, X, Bluesky, WhatsApp (template broadcasts)  
 - **Use cases:** One-click multi-destination posting, media pipeline, automated campaigns
 
@@ -81,10 +81,13 @@ This node extends n8n’s `oAuth2Api` so **tokens are refreshed automatically**.
    - Enter content and comma-separated attachment paths
    - TikTok accounts: pick a **Privacy Level** (required, loaded from the account's TikTok creator info) and set the interaction, music and commercial-content options (see below)
    - Instagram and TikTok accounts: optionally turn on the **AI Content** toggle (off by default) to label the post as AI-generated
+3. **Comments → Create** *(optional, LinkedIn)*
+   - Post ID: `{{ $json.publications[0].posts[0].id }}` from the Schedule output, Text: your comment, e.g. a link
+   - No waiting needed: a comment on a post that is not published yet waits for the post and goes out right after it (see [Comments](#comments-create))
 
 ### Using Schedule (Advanced) - Advanced workflows
 
-For posting to several accounts in one post, several posts in one publication (e.g. several Telegram channels), drafts, or platform settings that **Schedule** has no fields for (e.g. LinkedIn visibility, YouTube privacy and category):
+For posting to several accounts in one post, several posts in one publication (e.g. several Telegram channels), drafts, or platform settings that **Schedule** has no fields for (e.g. YouTube privacy and category):
 
 1. **Accounts → Get Many**  
    Retrieve your connected accounts. Save the `id` of targets you'll post to.
@@ -163,7 +166,8 @@ For posting to several accounts in one post, several posts in one publication (e
     - **Pinterest**: Board dropdown, Pin Title, Destination Link, Alt Text, Board Section ID (all optional)
     - **Telegram**: Channel dropdown
     - **WhatsApp**: Send From Number, Contact List and Template dropdowns, Header Variable, Body Variables (key/value), Button URL Suffixes (button index/value), Video for Android (Repack (Recommended) / Send As Is; only for a template with a video header, see [WhatsApp](#whatsapp)); no Content field — the text comes from the template
-    - **X/Twitter, BlueSky, LinkedIn**: No additional fields
+    - **LinkedIn**: Visibility — Public (default, anyone on or off LinkedIn) or Connections (only the account's 1st-degree connections); sent as `visibility` in `platformSettings`
+    - **X/Twitter, BlueSky**: No additional fields
   - `Content` — Post text/caption (multi-line)
   - `Attachment Paths` — Comma-separated media paths from Media → Upload. With Publication Type Story, each path becomes its own story, in the order given, within one post
   - `AI Content` — *(Instagram and TikTok only)* Toggle, **off by default**. Turn on when the content is generated or significantly edited with AI; the node sends it as `aiContent` in `platformSettings`.
@@ -205,6 +209,52 @@ At execution the node reads the account's creator info once per account per run 
   - `WhatsApp Account` — Dropdown of your connected WhatsApp accounts (or the account `id` via an expression, e.g. `socialMediaAccountId` of the publication)
   - `Post` — Dropdown of the account's broadcasts of the last 30 days, newest first (the 20 newest schedules with WhatsApp). Via an expression: the `id` of the post inside the WhatsApp publication (`publications[].posts[]` in the Schedule response), not the schedule `id`. The number in the PostPulse dashboard URL (`?post=…`, `/app/edit-post/…`) is the schedule `id`: `GET /v1/posts/{scheduleId}` returns its post IDs
 - **Output:** `{ total, pending, sending, accepted, sent, delivered, read, failed, optedOut, cancelled, topErrors }` — how many messages of the broadcast are in each status, and the most frequent WhatsApp errors. The counts keep changing while WhatsApp reports statuses.
+
+### Comments: **Create**
+- **Purpose:** A comment under one of your posts, e.g. a first comment with a link. "Post + comment" is two nodes in a row: **Posts → Schedule**, then **Comments → Create** (see the [example](#schedule-then-comment)). It also works for an older post, and a post can have several comments.
+- **Input:**
+  - `Post ID` — the `id` of the post inside the publication: `publications[].posts[].id` in the Schedule output, e.g. `{{ $json.publications[0].posts[0].id }}`. Not the schedule `id`; the number in the PostPulse dashboard URL is the schedule `id` too
+  - `Text` — the comment
+- **When it goes out:** a comment on a post that is not published yet (scheduled for later or a draft) waits for it and goes out a few seconds after the post is published. On a published post it goes out at once. Comments of a post go out in the order they were created.
+- **Output:** the comment:
+  ```json
+  {
+    "id": 51,
+    "postId": 28801,
+    "scheduleId": 9821,
+    "accountId": 2147,
+    "platform": "LINKEDIN",
+    "text": "Order here: https://example.com",
+    "status": "SCHEDULED",
+    "platformCommentIdentifier": null,
+    "errorMessage": null,
+    "errorKind": null,
+    "createdTime": "2026-11-25T15:00:00Z"
+  }
+  ```
+  `status` is `SCHEDULED` (waits for the post or its turn), `IN_PROGRESS`, `COMPLETED` (`platformCommentIdentifier` is the comment's ID on the platform) or `FAILED` (`errorMessage`, `errorKind`).
+- **A failed comment does not change the post:** the post stays published. A failed comment is not retried; see its `status` and `errorMessage` with **Get Many**, remove it with **Cancel** and create a new one. If the post itself fails, its waiting comments become `FAILED` with "The post was not published".
+
+#### Platforms and limits for comments
+
+| Platform | Comments | Text limit |
+|---|---|---|
+| LinkedIn | yes | 1,250 characters |
+| Other platforms | not yet; the node gets the error `Comments are not supported on <platform>` | — |
+
+- Up to **10 comments per post**, failed ones included (Cancel removes a failed one and frees its place).
+- Only posts created through PostPulse can be commented on. A post that failed or was published only partly can't (`Post 28801 was not published, so it can't be commented on`).
+- To learn a comment's outcome without polling, subscribe to the webhooks `comment.completed` and `comment.failed` (see [Webhooks](#webhooks)).
+
+### Comments: **Get Many**
+- **Input:** `Post ID` — as in Create
+- **Output:** one item per comment of the post, oldest first, in the shape of the Create output. A post without comments gives no items.
+
+### Comments: **Cancel**
+- **Purpose:** Stops a comment that is not published yet (`SCHEDULED`) from going out, or removes a `FAILED` one.
+- **Input:** `Comment ID` — the `id` from Create or Get Many
+- **Output:** `{ cancelled: true, commentId }`
+- **Published comments stay on the platform:** Cancel of a `COMPLETED` comment is refused with a 409, `Comment 51 is already published on LinkedIn. PostPulse can't delete it there yet, delete it on LinkedIn (comment_published)`; of an `IN_PROGRESS` one with `Comment 51 is being published; try again in a minute (comment_in_progress)`.
 
 ---
 
@@ -274,9 +324,11 @@ Supported shapes:
 ```json
 {
   "type": "LINKEDIN",
-  "visibility": "PUBLIC" | "CONNECTIONS" | "GROUP"
+  "visibility": "PUBLIC" | "CONNECTIONS"
 }
 ```
+
+- `visibility` — optional; `PUBLIC` (anyone on or off LinkedIn) when omitted, `CONNECTIONS` for the account's 1st-degree connections only. **Schedule** sets it with the **Visibility** field.
 
 ### Threads
 ```json
@@ -435,6 +487,7 @@ PostPulse supports webhooks for real-time notifications instead of polling for s
 
 - **Post publishing status** — Get notified when scheduled posts are published or fail
 - **Media import progress** — Receive updates on URL-based media imports without polling the "Get Upload Status" endpoint
+- **Comment results** — `comment.completed` and `comment.failed` when a comment created with **Comments → Create** goes out or fails
 
 ### Setting up webhooks
 
@@ -639,6 +692,28 @@ The node automatically builds this API request:
 }
 ```
 
+### Schedule, then comment
+Two PostPulse nodes in a row: the second one comments on the post the first one created. The comment needs no Wait node: it waits for the post by itself and goes out right after it is published.
+
+**Node 1 — Posts → Schedule:**
+- Schedule Mode: `Schedule for Later`
+- Scheduled Time: `2025-08-17T14:03:00`
+- Social Media Account: `LINKEDIN - @Jane Smith`
+- Visibility: `Public` (automatically appears for LinkedIn)
+- Content: `Our new collection is out!`
+
+**Node 2 — Comments → Create:**
+- Post ID: `{{ $json.publications[0].posts[0].id }}`
+- Text: `Order here: https://example.com`
+
+The second node sends this API request and outputs the comment with `status: "SCHEDULED"`:
+```json
+{
+  "postId": 28801,
+  "text": "Order here: https://example.com"
+}
+```
+
 ---
 
 ## FAQ
@@ -663,6 +738,12 @@ In v1 of the node, we recommend `isDraft: false`. Update endpoints will be expos
 
 **How do I post to multiple accounts at once?**  
 Use **Schedule (Advanced)**: create one `PostSchedule` with multiple `Publication` objects (one per account). With **Schedule**, each input item schedules a separate post to one account.
+
+**How do I add a first comment, e.g. with a link, to a post?**  
+Put **Comments → Create** right after **Posts → Schedule** and pass `{{ $json.publications[0].posts[0].id }}` as Post ID (see [Schedule, then comment](#schedule-then-comment)). Today comments go out on LinkedIn; see [Platforms and limits for comments](#platforms-and-limits-for-comments).
+
+**How do I post to LinkedIn for my connections only?**  
+In **Schedule**, pick the LinkedIn account and set **Visibility** to `Connections`. In **Schedule (Advanced)**, put `"visibility": "CONNECTIONS"` into the LinkedIn `platformSettings`. Without it a LinkedIn post is public.
 
 **How do I set YouTube or TikTok titles?**  
 Titles live in **`platformSettings`** (see schemas above). `content` becomes description.

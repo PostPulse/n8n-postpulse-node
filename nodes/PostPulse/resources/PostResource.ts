@@ -330,12 +330,14 @@ async function schedulePostLight(this: IExecuteFunctions, itemIndex: number): Pr
 		if (threadsTopicTag && threadsTopicTag.trim() !== '') {
 			platformSettings.topicTag = threadsTopicTag;
 		}
+	} else if (platform === 'LINKEDIN') {
+		platformSettings.visibility = this.getNodeParameter('linkedinVisibility', itemIndex, 'PUBLIC') as string;
 	} else if (platform === 'PINTEREST') {
 		Object.assign(platformSettings, resolvePinterestSettings.call(this, itemIndex));
 	} else if (platform === 'WHATSAPP') {
 		Object.assign(platformSettings, resolveWhatsAppSettings.call(this, itemIndex));
 	}
-	// For X_TWITTER, BLUE_SKY, TELEGRAM, LINKEDIN - just send the type
+	// For X_TWITTER, BLUE_SKY, TELEGRAM - just send the type
 
 	// Additional parameters - only Instagram and TikTok support them
 	if (platform === 'INSTAGRAM' || platform === 'TIKTOK') {
