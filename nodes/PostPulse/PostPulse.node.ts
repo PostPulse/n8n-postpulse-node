@@ -10,6 +10,7 @@ import {
 } from 'n8n-workflow';
 
 import { executeAccountOperation } from './resources/AccountResource';
+import { executeCommentOperation } from './resources/CommentResource';
 import { executeMediaOperation } from './resources/MediaResource';
 import { executePostOperation } from './resources/PostResource';
 import { toErrorOutput } from './helpers/ApiError';
@@ -61,6 +62,10 @@ export class PostPulse implements INodeType {
 					{
 						name: 'Account',
 						value: 'account',
+					},
+					{
+						name: 'Comment',
+						value: 'comment',
 					},
 					{
 						name: 'Media',
@@ -126,6 +131,88 @@ export class PostPulse implements INodeType {
 					},
 				},
 				description: 'ID of the account to get connected chats for',
+			},
+			// Comment Operations
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['comment'],
+					},
+				},
+				// Cancel, not Delete: the API cancels only a comment that is not published yet, so a published comment
+				// stays on the platform
+				options: [
+					{
+						name: 'Create',
+						value: 'create',
+						description: 'Comment on a post. A comment on a post that is not published yet waits for it and goes out right after it.',
+						action: 'Create a comment',
+					},
+					{
+						name: 'Get Many',
+						value: 'getAll',
+						description: 'Get the comments of a post with their status',
+						action: 'Get many comments',
+					},
+					{
+						name: 'Cancel',
+						value: 'cancel',
+						description: 'Cancel a comment that is not published yet, or remove a failed one',
+						action: 'Cancel a comment',
+					},
+				],
+				default: 'create',
+			},
+			// Comment Fields. The post field has its own name: `postId` is the dropdown of Get Delivery Summary.
+			{
+				displayName: 'Post ID',
+				name: 'commentPostId',
+				type: 'number',
+				required: true,
+				default: 0,
+				displayOptions: {
+					show: {
+						resource: ['comment'],
+						operation: ['create', 'getAll'],
+					},
+				},
+				description: 'ID of the post the comments are under',
+				hint: 'The ID of the post inside the publication (publications[].posts[].id in the Schedule response), not the ID of the schedule',
+			},
+			{
+				displayName: 'Text',
+				name: 'commentText',
+				type: 'string',
+				typeOptions: {
+					rows: 4,
+				},
+				required: true,
+				default: '',
+				displayOptions: {
+					show: {
+						resource: ['comment'],
+						operation: ['create'],
+					},
+				},
+				description: 'Text of the comment. Its length limit is the platform\'s.',
+			},
+			{
+				displayName: 'Comment ID',
+				name: 'commentId',
+				type: 'number',
+				required: true,
+				default: 0,
+				displayOptions: {
+					show: {
+						resource: ['comment'],
+						operation: ['cancel'],
+					},
+				},
+				description: 'ID of the comment to cancel (ID in the output of Create or Get Many)',
 			},
 			// Media Operations
 			{
@@ -1412,6 +1499,8 @@ export class PostPulse implements INodeType {
 
 				if (resource === 'account') {
 					responseData = await executeAccountOperation.call(this, operation, i);
+				} else if (resource === 'comment') {
+					responseData = await executeCommentOperation.call(this, operation, i);
 				} else if (resource === 'media') {
 					responseData = await executeMediaOperation.call(this, operation, i);
 				} else if (resource === 'post') {
