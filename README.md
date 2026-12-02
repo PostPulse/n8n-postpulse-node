@@ -87,7 +87,7 @@ This node extends n8n’s `oAuth2Api` so **tokens are refreshed automatically**.
 
 ### Using Schedule (Advanced) - Advanced workflows
 
-For posting to several accounts in one post, several posts in one publication (e.g. several Telegram channels), drafts, or platform settings that **Schedule** has no fields for (e.g. LinkedIn visibility, YouTube privacy and category):
+For posting to several accounts in one post, several posts in one publication (e.g. several Telegram channels), drafts, or platform settings that **Schedule** has no fields for (e.g. YouTube privacy and category):
 
 1. **Accounts → Get Many**  
    Retrieve your connected accounts. Save the `id` of targets you'll post to.
@@ -166,7 +166,8 @@ For posting to several accounts in one post, several posts in one publication (e
     - **Pinterest**: Board dropdown, Pin Title, Destination Link, Alt Text, Board Section ID (all optional)
     - **Telegram**: Channel dropdown
     - **WhatsApp**: Send From Number, Contact List and Template dropdowns, Header Variable, Body Variables (key/value), Button URL Suffixes (button index/value), Video for Android (Repack (Recommended) / Send As Is; only for a template with a video header, see [WhatsApp](#whatsapp)); no Content field — the text comes from the template
-    - **X/Twitter, BlueSky, LinkedIn**: No additional fields
+    - **LinkedIn**: Visibility — Public (default, anyone on or off LinkedIn) or Connections (only the account's 1st-degree connections); sent as `visibility` in `platformSettings`
+    - **X/Twitter, BlueSky**: No additional fields
   - `Content` — Post text/caption (multi-line)
   - `Attachment Paths` — Comma-separated media paths from Media → Upload. With Publication Type Story, each path becomes its own story, in the order given, within one post
   - `AI Content` — *(Instagram and TikTok only)* Toggle, **off by default**. Turn on when the content is generated or significantly edited with AI; the node sends it as `aiContent` in `platformSettings`.
@@ -695,7 +696,8 @@ Two PostPulse nodes in a row: the second one comments on the post the first one 
 **Node 1 — Posts → Schedule:**
 - Schedule Mode: `Schedule for Later`
 - Scheduled Time: `2025-08-17T14:03:00`
-- Social Media Account: `LINKEDIN - @mycompany`
+- Social Media Account: `LINKEDIN - @Jane Smith`
+- Visibility: `Public` (automatically appears for LinkedIn)
 - Content: `Our new collection is out!`
 
 **Node 2 — Comments → Create:**
@@ -737,6 +739,9 @@ Use **Schedule (Advanced)**: create one `PostSchedule` with multiple `Publicatio
 
 **How do I add a first comment, e.g. with a link, to a post?**  
 Put **Comments → Create** right after **Posts → Schedule** and pass `{{ $json.publications[0].posts[0].id }}` as Post ID (see [Schedule, then comment](#schedule-then-comment)). Today comments go out on LinkedIn; see [Platforms and limits for comments](#platforms-and-limits-for-comments).
+
+**How do I post to LinkedIn for my connections only?**  
+In **Schedule**, pick the LinkedIn account and set **Visibility** to `Connections`. In **Schedule (Advanced)**, put `"visibility": "CONNECTIONS"` into the LinkedIn `platformSettings`. Without it a LinkedIn post is public.
 
 **How do I set YouTube or TikTok titles?**  
 Titles live in **`platformSettings`** (see schemas above). `content` becomes description.

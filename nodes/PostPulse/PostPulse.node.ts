@@ -797,6 +797,33 @@ export class PostPulse implements INodeType {
 				},
 				description: 'Optional topic tag for Threads post',
 			},
+			// Dynamic fields for LinkedIn. Public is the default because it is what the API does without the field.
+			{
+				displayName: 'Visibility',
+				name: 'linkedinVisibility',
+				type: 'options',
+				options: [
+					{
+						name: 'Public',
+						value: 'PUBLIC',
+						description: 'Anyone on or off LinkedIn',
+					},
+					{
+						name: 'Connections',
+						value: 'CONNECTIONS',
+						description: 'Only the account\'s 1st-degree connections',
+					},
+				],
+				default: 'PUBLIC',
+				displayOptions: {
+					show: {
+						resource: ['post'],
+						operation: ['scheduleLight'],
+						platform: ['LINKEDIN'],
+					},
+				},
+				description: 'Who can see the LinkedIn post',
+			},
 			// Dynamic fields for Pinterest
 			{
 				displayName: 'Board Name or ID',
