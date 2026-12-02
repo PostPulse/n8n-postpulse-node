@@ -324,9 +324,11 @@ Supported shapes:
 ```json
 {
   "type": "LINKEDIN",
-  "visibility": "PUBLIC" | "CONNECTIONS" | "GROUP"
+  "visibility": "PUBLIC" | "CONNECTIONS"
 }
 ```
+
+- `visibility` — optional; `PUBLIC` (anyone on or off LinkedIn) when omitted, `CONNECTIONS` for the account's 1st-degree connections only. **Schedule** sets it with the **Visibility** field.
 
 ### Threads
 ```json
