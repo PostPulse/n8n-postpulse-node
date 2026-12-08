@@ -159,7 +159,7 @@ export class PostPulse implements INodeType {
 					{
 						name: 'Delete',
 						value: 'delete',
-						description: 'Delete a comment that is not published yet, or a failed one',
+						description: 'Delete a comment from PostPulse. A published one stays on the social network.',
 						action: 'Delete a comment',
 					},
 				],
