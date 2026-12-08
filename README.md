@@ -251,10 +251,10 @@ At execution the node reads the account's creator info once per account per run 
 - **Output:** one item per comment of the post, oldest first, in the shape of the Create output. A post without comments gives no items.
 
 ### Comments: **Delete**
-- **Purpose:** Deletes a comment that is not published yet (`SCHEDULED`), so it does not go out, or a `FAILED` one.
+- **Purpose:** Deletes a comment from PostPulse: a `SCHEDULED` one does not go out, a `COMPLETED` one stays on the platform, a `FAILED` one is removed.
 - **Input:** `Comment ID` — the `id` from Create or Get Many
 - **Output:** `{ deleted: true, commentId }`
-- **Published comments stay on the platform:** Delete of a `COMPLETED` comment is refused with a 409, `Comment 51 is already published on LinkedIn. PostPulse can't delete it there yet, delete it on LinkedIn (comment_published)`; of an `IN_PROGRESS` one with `Comment 51 is being published; try again in a minute (comment_in_progress)`.
+- **Published comments stay on the platform:** Delete removes a `COMPLETED` comment from PostPulse only; delete it on the platform itself if needed. Delete of an `IN_PROGRESS` one is refused with a 409, `Comment 51 is being published; try again in a minute (comment_in_progress)`.
 
 ---
 

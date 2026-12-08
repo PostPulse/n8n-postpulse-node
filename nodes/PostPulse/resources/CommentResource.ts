@@ -41,8 +41,8 @@ async function getComments(this: IExecuteFunctions, itemIndex: number): Promise<
 }
 
 /**
- * Deletes a comment that is not published yet, or a failed one. The API answers 204 without a body, so the
- * output names the comment. A published comment, or one being sent, is refused with a 409.
+ * Deletes a comment from PostPulse: one that is not published yet never goes out, a published one stays on the
+ * platform. The API answers 204 without a body, so the output names the comment. One being sent is refused with a 409.
  */
 async function deleteComment(this: IExecuteFunctions, itemIndex: number): Promise<any> {
 	const commentId = this.getNodeParameter('commentId', itemIndex) as number;
