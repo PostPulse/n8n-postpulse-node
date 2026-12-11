@@ -417,7 +417,7 @@ PostPulse Web enforces rich, platform-specific validations.
 | X: Video duration must be between 0.5 sec and 140 sec | Enforced | **You must validate** |
 | X: Media aspect ratio between 1:3 and 3:1 | Enforced | **You must validate** |
 | Threads: Users can post up to 500 characters | Enforced | **You must validate** |
-| Threads: Topic tag should be less than 100 characters | Enforced | **You must validate** |
+| Threads: Topic tag can be up to 50 characters; a Cyrillic letter counts as 2, a CJK character or an emoji as 3 | Enforced | **You must validate** |
 | Threads: When no topic tag is specified in the platform settings and the content contains a word with # - the first word with # will be used as a topic tag (expept cases with numbers, like #1) | UI warning | **You must validate** |
 | Threads: Image size should be less than or equal 8MB | Enforced | **You must validate** |
 | Threads: Media aspect ratio between 0,01:1 and 10:1 | Enforced | **You must validate** |
