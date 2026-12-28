@@ -81,7 +81,7 @@ This node extends n8n’s `oAuth2Api` so **tokens are refreshed automatically**.
    - Enter content and comma-separated attachment paths
    - TikTok accounts: pick a **Privacy Level** (required, loaded from the account's TikTok creator info) and set the interaction, music and commercial-content options (see below)
    - Instagram and TikTok accounts: optionally turn on the **AI Content** toggle (off by default) to label the post as AI-generated
-3. **Comments → Create** *(optional, LinkedIn)*
+3. **Comments → Create** *(optional, LinkedIn and Threads)*
    - Post ID: `{{ $json.publications[0].posts[0].id }}` from the Schedule output, Text: your comment, e.g. a link
    - No waiting needed: a comment on a post that is not published yet waits for the post and goes out right after it (see [Comments](#comments-create))
 
@@ -240,6 +240,7 @@ At execution the node reads the account's creator info once per account per run 
 | Platform | Comments | Text limit |
 |---|---|---|
 | LinkedIn | yes | 1,250 characters |
+| Threads | yes, as a reply to the post; an account connected before December 28, 2026 has to be reconnected once | 500 characters |
 | Other platforms | not yet; the node gets the error `Comments are not supported on <platform>` | — |
 
 - Up to **10 comments per post**, failed ones included (Delete of a failed one frees its place).
@@ -740,7 +741,7 @@ In v1 of the node, we recommend `isDraft: false`. Update endpoints will be expos
 Use **Schedule (Advanced)**: create one `PostSchedule` with multiple `Publication` objects (one per account). With **Schedule**, each input item schedules a separate post to one account.
 
 **How do I add a first comment, e.g. with a link, to a post?**  
-Put **Comments → Create** right after **Posts → Schedule** and pass `{{ $json.publications[0].posts[0].id }}` as Post ID (see [Schedule, then comment](#schedule-then-comment)). Today comments go out on LinkedIn; see [Platforms and limits for comments](#platforms-and-limits-for-comments).
+Put **Comments → Create** right after **Posts → Schedule** and pass `{{ $json.publications[0].posts[0].id }}` as Post ID (see [Schedule, then comment](#schedule-then-comment)). Today comments go out on LinkedIn and Threads; see [Platforms and limits for comments](#platforms-and-limits-for-comments).
 
 **How do I post to LinkedIn for my connections only?**  
 In **Schedule**, pick the LinkedIn account and set **Visibility** to `Connections`. In **Schedule (Advanced)**, put `"visibility": "CONNECTIONS"` into the LinkedIn `platformSettings`. Without it a LinkedIn post is public.
